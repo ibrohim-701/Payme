@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Payme</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #6C3CE1 0%, #3b1b8a 100%); }
+        .dark .gradient-bg { background: linear-gradient(135deg, #1e1a3a 0%, #0b0822 100%); }
+        body.dark { background-color: #121212; }
+        .dark .bg-white { background-color: #1f1f2f; color: #e0e0e0; }
+        .dark .bg-gray-100 { background-color: #121212; }
+        .dark .border-gray-200 { border-color: #333; }
+        .dark .text-gray-600, .dark .text-gray-500 { color: #aaa; }
+        .dark .bg-purple-50 { background-color: #2a1e4a; }
+        .dark .swal2-popup { background-color: #1f1f2f; color: #e0e0e0; }
+        .card-hover:hover { transform: translateY(-2px); transition: 0.2s; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #c084fc20; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #c084fc; border-radius: 10px; }
+        @media (min-width: 768px) {
+            .user-panel { max-width: 80rem; margin: 1rem auto; border-radius: 2rem; }
+            .admin-panel { max-width: 90rem; margin: 1rem auto; }
+        }
+        @media (max-width: 640px) {
+            .user-panel { border-radius: 1rem; margin: 0; }
+        }
+        /* pagination */
+        .pagination button { padding: 0.25rem 0.75rem; margin: 0 0.25rem; border-radius: 0.5rem; background-color: #e2e8f0; }
+        .dark .pagination button { background-color: #4a5568; color: white; }
+        .pagination button.active { background-color: #8b5cf6; color: white; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased transition-colors duration-300">
+    <!-- AUTH container -->
+    <div id="authContainer" class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 transition-all">
+            <div class="text-center mb-6">
+                <i class="fas fa-mobile-alt text-5xl text-purple-700"></i>
+                <h1 class="text-2xl font-bold mt-2">Payme</h1>
+                <p class="text-gray-500 text-sm">Xavfsiz + Statistika + To‘liq funksiyalar</p>
+            </div>
+            <div id="loginForm">
+                <h2 class="font-semibold text-lg mb-3">Tizimga kirish</h2>
+                <input type="text" id="loginUsername" placeholder="Username" class="w-full border rounded-xl px-4 py-2 mb-3 dark:bg-gray-700">
+                <input type="password" id="loginPassword" placeholder="Parol" class="w-full border rounded-xl px-4 py-2 mb-3 dark:bg-gray-700">
+                <button id="doLoginBtn" class="w-full bg-purple-700 text-white py-2 rounded-xl font-semibold">Kirish</button>
+                <div class="flex justify-between mt-3 text-sm">
+                    <button id="showRegBtn" class="text-purple-700">Ro‘yxatdan o‘tish</button>
+                    <button id="showAdminLoginBtn" class="text-red-500 font-semibold">🔐 Admin panel</button>
+                </div>
+                <div class="mt-4 text-xs text-gray-400 text-center">Demo: alisher/1234, anvar/1234, dilnoza/1234, jasur/1234, maryam/1234</div>
+            </div>
+            <div id="regForm" class="hidden">
+                <h2 class="font-semibold text-lg mb-3">Ro‘yxatdan o‘tish</h2>
+                <input type="text" id="regFullname" placeholder="Ism familiya" class="w-full border rounded-xl px-4 py-2 mb-2">
+                <input type="text" id="RegUsername" placeholder="Username" class="w-full border rounded-xl px-4 py-2 mb-2">
+                <input type="password" id="regPassword" placeholder="Parol" class="w-full border rounded-xl px-4 py-2 mb-2">
+                <button id="doRegBtn" class="w-full bg-purple-700 text-white py-2 rounded-xl">Ro‘yxatdan o‘tish</button>
+                <p class="text-center text-sm mt-3"><button id="showLoginBtn" class="text-purple-700">Kirishga qaytish</button></p>
+            </div>
+            <div id="adminLoginForm" class="hidden">
+                <h2 class="font-semibold text-lg mb-3 text-red-700">Admin panelga kirish</h2>
+                <input type="text" id="adminUsername" placeholder="Admin username" class="w-full border rounded-xl px-4 py-2 mb-2">
+                <input type="password" id="adminPassword" placeholder="Admin parol" class="w-full border rounded-xl px-4 py-2 mb-3">
+                <button id="doAdminLoginBtn" class="w-full bg-red-700 text-white py-2 rounded-xl">Admin kirish</button>
+                <p class="text-center text-sm mt-3"><button id="backToUserLogin" class="text-purple-700">Foydalanuvchi kirishiga qaytish</button></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- USER PANEL -->
+    <div id="appContainer" class="user-panel bg-white dark:bg-gray-900 shadow-2xl overflow-hidden hidden transition-all">
+        <div class="gradient-bg px-5 pt-6 pb-8 text-white rounded-b-3xl shadow-xl">
+            <div class="flex justify-between items-start">
+                <div><div class="text-sm opacity-80">Xush kelibsiz,</div><div class="font-bold text-xl" id="userNameSpan"></div></div>
+                <div class="flex gap-2">
+                    <button id="darkModeToggle" class="bg-white/20 backdrop-blur rounded-full p-2 text-sm"><i class="fas fa-moon"></i></button>
+                    <button id="logoutBtn" class="bg-white/20 backdrop-blur rounded-full p-2"><i class="fas fa-sign-out-alt"></i></button>
+                </div>
+            </div>
+            <div class="mt-4"><div class="text-xs opacity-70">Jami balans</div><div class="text-4xl font-extrabold tracking-tight" id="balanceDisplay">0</div><div class="text-xs opacity-80">so'm</div></div>
+            <div class="flex flex-wrap gap-3 mt-5">
+                <button id="addFundsBtn" class="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 text-sm flex items-center gap-2"><i class="fas fa-plus-circle"></i> Hisobni to‘ldirish</button>
+                <button id="showProfileBtn" class="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 text-sm flex items-center gap-2"><i class="fas fa-user-edit"></i> Profil</button>
+            </div>
+        </div>
+
+        <div class="px-5 mt-4 border-b border-gray-200 dark:border-gray-700 overflow-x-auto whitespace-nowrap flex gap-3">
+            <button data-tab="pay" class="tab-btn font-semibold py-2 border-b-2 border-purple-600 text-purple-700 inline-block">Pul o‘tkazish</button>
+            <button data-tab="kommunal" class="tab-btn font-medium py-2 text-gray-500 inline-block">Kommunal to‘lovlar</button>
+            <button data-tab="cards" class="tab-btn font-medium py-2 text-gray-500 inline-block">Kartalar</button>
+            <button data-tab="history" class="tab-btn font-medium py-2 text-gray-500 inline-block">Tarix</button>
+            <button data-tab="stats" class="tab-btn font-medium py-2 text-gray-500 inline-block">Statistika</button>
+            <button data-tab="scheduled" class="tab-btn font-medium py-2 text-gray-500 inline-block">Kelajak to‘lovlar</button>
+        </div>
+
+        <!-- Pul o'tkazish -->
+        <div id="payTab" class="tab-content px-5 py-4">
+            <div class="bg-purple-50 dark:bg-purple-900/30 rounded-2xl p-5 shadow-sm">
+                <h3 class="font-bold text-gray-800 mb-3"><i class="fas fa-paper-plane text-purple-700 mr-2"></i> Tez pul o‘tkazish (komissiya 0.5%)</h3>
+                <div class="mb-3"><label class="block text-xs font-semibold text-gray-600">Qabul qiluvchi (username)</label><div class="flex gap-2 mt-1"><input type="text" id="receiverName" placeholder="Username" class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-sm"><button id="saveContactBtn" class="bg-gray-200 px-3 rounded-xl"><i class="far fa-save"></i></button></div></div>
+                <div class="mb-3"><label class="block text-xs font-semibold text-gray-600">Kategoriya</label><select id="categorySelect" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm"><option value="Transfer">Pul o‘tkazmasi</option><option value="Internet">Internet</option><option value="Do‘kon">Do‘kon</option><option value="Boshqa">Boshqa</option></select></div>
+                <div class="mb-3"><label class="block text-xs font-semibold text-gray-600">Summa (so'm)</label><input type="number" id="amountPay" placeholder="0" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm"></div>
+                <div class="mb-3"><label class="block text-xs font-semibold text-gray-600">Izoh (ixtiyoriy)</label><input type="text" id="transferNote" placeholder="Masalan: tug'ilgan kun uchun" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm"></div>
+                <div class="mb-4"><label class="block text-xs font-semibold text-gray-600">To‘lov kartasi</label><select id="savedCardsSelect" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm"></select></div>
+                <button id="directTransferBtn" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-3 rounded-xl transition shadow-md flex items-center justify-center gap-2"><i class="fas fa-lock"></i> Pul o‘tkazish (PIN)</button>
+            </div>
+            <div class="mt-5"><div class="flex justify-between"><span class="text-sm font-semibold text-gray-700"><i class="fas fa-address-book"></i> Tez kontaktlar</span><button id="clearContactsBtn" class="text-xs text-red-400">Tozalash</button></div><div id="contactsList" class="flex flex-wrap gap-2 mt-2"></div></div>
+        </div>
+
+        <!-- Kommunal (hisob tekshiruvi olib tashlangan) -->
+        <div id="kommunalTab" class="tab-content px-5 py-4 hidden">
+            <h3 class="font-bold text-lg mb-3"><i class="fas fa-utensils text-purple-700"></i> Kommuna xizmatlari (komissiya 0.5%)</h3>
+            <div class="space-y-4">
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow"><div class="flex items-center gap-2"><i class="fas fa-bolt text-yellow-500 text-xl"></i><span class="font-bold">Elektr (svet)</span></div><input type="text" id="elecAccount" placeholder="Hisob raqami" class="w-full border rounded-lg p-2 mt-2"><input type="number" id="elecAmount" placeholder="Summa" class="w-full border rounded-lg p-2 mt-2"><button class="payKommunalBtn bg-yellow-600 hover:bg-yellow-700 text-white py-2 rounded-lg mt-2 w-full" data-service="Elektr">To‘lash</button></div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow"><div class="flex items-center gap-2"><i class="fas fa-tint text-blue-500 text-xl"></i><span class="font-bold">Suv</span></div><input type="text" id="waterAccount" placeholder="Hisob raqami" class="w-full border rounded-lg p-2 mt-2"><input type="number" id="waterAmount" placeholder="Summa" class="w-full border rounded-lg p-2 mt-2"><button class="payKommunalBtn bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg mt-2 w-full" data-service="Suv">To‘lash</button></div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow"><div class="flex items-center gap-2"><i class="fas fa-fire text-orange-500 text-xl"></i><span class="font-bold">Gaz</span></div><input type="text" id="gasAccount" placeholder="Hisob raqami" class="w-full border rounded-lg p-2 mt-2"><input type="number" id="gasAmount" placeholder="Summa" class="w-full border rounded-lg p-2 mt-2"><button class="payKommunalBtn bg-orange-600 hover:bg-orange-700 text-white py-2 rounded-lg mt-2 w-full" data-service="Gaz">To‘lash</button></div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow"><div class="flex items-center gap-2"><i class="fas fa-trash-alt text-green-700 text-xl"></i><span class="font-bold">Chiqindilar</span></div><input type="text" id="trashAccount" placeholder="Hisob raqami" class="w-full border rounded-lg p-2 mt-2"><input type="number" id="trashAmount" placeholder="Summa" class="w-full border rounded-lg p-2 mt-2"><button class="payKommunalBtn bg-green-700 hover:bg-green-800 text-white py-2 rounded-lg mt-2 w-full" data-service="Chiqindilar">To‘lash</button></div>
+                <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow"><div class="flex items-center gap-2"><i class="fas fa-wifi text-indigo-500 text-xl"></i><span class="font-bold">Internet / Aloqa</span></div><input type="text" id="internetAccount" placeholder="Hisob raqami yoki telefon" class="w-full border rounded-lg p-2 mt-2"><input type="number" id="internetAmount" placeholder="Summa" class="w-full border rounded-lg p-2 mt-2"><button class="payKommunalBtn bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg mt-2 w-full" data-service="Internet">To‘lash</button></div>
+            </div>
+        </div>
+
+        <!-- Kartalar -->
+        <div id="cardsTab" class="tab-content px-5 py-4 hidden">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4">
+                <h3 class="font-bold mb-2"><i class="fas fa-credit-card mr-2"></i> Mening kartalarim</h3>
+                <div id="cardsList" class="space-y-2 mb-3"></div>
+                <button id="addNewCardBtn" class="w-full border border-purple-500 text-purple-700 rounded-xl py-2 text-sm hover:bg-purple-50 transition">+ Yangi karta qo‘shish</button>
+                <div class="mt-3 text-xs text-gray-500 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg">Karta raqami Luhn algoritmi bo‘yicha tekshiriladi. CVV 3-4 raqam.</div>
+            </div>
+        </div>
+
+        <!-- Tarix + pagination -->
+        <div id="historyTab" class="tab-content px-5 py-4 hidden">
+            <div class="flex flex-wrap gap-2 mb-3"><input type="text" id="searchHistory" placeholder="Qidiruv" class="flex-1 border rounded-xl px-3 py-2 text-sm"><button id="exportCsvBtn" class="bg-green-600 text-white px-3 rounded-xl text-sm"><i class="fas fa-download"></i> Eksport</button></div>
+            <div id="transactionsContainer" class="space-y-2 max-h-96 overflow-y-auto custom-scroll"></div>
+            <div id="paginationControls" class="flex justify-center mt-3 gap-1 flex-wrap"></div>
+            <button id="clearHistoryAllBtn" class="text-red-500 text-sm w-full mt-3">Tarixni tozalash</button>
+        </div>
+
+        <!-- Statistika (kirim va chiqim) -->
+        <div id="statsTab" class="tab-content px-5 py-4 hidden">
+            <div class="bg-white dark:bg-gray-800 p-3 rounded-2xl shadow"><canvas id="incomeExpenseChart" style="max-height: 260px;"></canvas><div class="text-center text-xs text-gray-500 mt-2">30 kunlik kirim/chiqim (so‘m)</div></div>
+            <div class="mt-4 grid grid-cols-2 gap-2 text-center"><div class="bg-purple-100 dark:bg-purple-900/40 p-3 rounded-xl"><span class="block text-2xl font-bold" id="totalSpentToday">0</span><span class="text-xs">Bugungi chiqim</span></div><div class="bg-green-100 dark:bg-green-900/40 p-3 rounded-xl"><span class="block text-2xl font-bold" id="totalReceivedToday">0</span><span class="text-xs">Bugungi kirim</span></div></div>
+        </div>
+
+        <!-- Kelajak to'lovlar -->
+        <div id="scheduledTab" class="tab-content px-5 py-4 hidden">
+            <div class="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-xl"><h3 class="font-bold">Kelajak to‘lovni rejalashtirish (komissiya 0.5%)</h3><input type="text" id="schedReceiver" placeholder="Qabul qiluvchi username" class="w-full border rounded-xl px-3 py-2 my-2"><input type="number" id="schedAmount" placeholder="Summa" class="w-full border rounded-xl px-3 py-2 my-2"><input type="datetime-local" id="schedDateTime" class="w-full border rounded-xl px-3 py-2 my-2"><button id="addScheduledBtn" class="bg-purple-700 text-white py-2 rounded-xl w-full">Rejalashtirish</button></div>
+            <div id="scheduledList" class="mt-4 space-y-2"></div>
+            <div class="text-xs text-gray-500 mt-2">⚠️ Eslatma: Kelajak to‘lov faqat sayt ochiq bo‘lganda amalga oshadi. Brauzer yopiq bo‘lsa, to‘lov bajarilmaydi.</div>
+        </div>
+    </div>
+
+    <!-- Admin panel (admin o‘z balansini o‘zgartira olmaydi) -->
+    <div id="adminContainer" class="admin-panel bg-gray-100 dark:bg-gray-900 min-h-screen p-4 hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-5">
+            <div class="flex flex-wrap justify-between items-center border-b pb-3 mb-4">
+                <h2 class="text-2xl font-bold text-red-700"><i class="fas fa-user-shield"></i> Admin panel</h2>
+                <div><button id="adminDarkToggle" class="bg-gray-200 dark:bg-gray-700 px-3 py-1 rounded-lg mr-2"><i class="fas fa-moon"></i></button><button id="adminLogoutBtn" class="bg-gray-200 dark:bg-gray-700 px-4 py-1 rounded-lg">Chiqish</button></div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-purple-100 dark:bg-purple-900/40 p-3 rounded-xl text-center"><span class="text-2xl font-bold" id="totalUsersCount">0</span><div>Foydalanuvchilar</div></div>
+                <div class="bg-green-100 dark:bg-green-900/40 p-3 rounded-xl text-center"><span class="text-2xl font-bold" id="totalBalanceSum">0</span><div>Umumiy balans</div></div>
+                <div class="bg-blue-100 dark:bg-blue-900/40 p-3 rounded-xl text-center"><span class="text-2xl font-bold" id="totalTransactionsSum">0</span><div>Jami to‘lovlar</div></div>
+                <div class="bg-yellow-100 dark:bg-yellow-900/40 p-3 rounded-xl text-center"><span class="text-2xl font-bold" id="totalScheduledCount">0</span><div>Kelajak to‘lovlar</div></div>
+            </div>
+            <div class="mb-4 flex gap-2"><button id="adminAddUserBtn" class="bg-green-600 text-white px-4 py-2 rounded-lg"><i class="fas fa-user-plus"></i> Foydalanuvchi qo‘shish</button></div>
+            <div class="overflow-x-auto"><table class="min-w-full bg-white dark:bg-gray-800 border"><thead class="bg-gray-200 dark:bg-gray-700"><tr><th class="p-2">Username</th><th>Ism</th><th>Balans</th><th>Kartalar</th><th>Harakat</th></tr></thead><tbody id="adminUsersTable"></tbody></table></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 1. YORDAMCHI FUNKSIYALAR ==========
+        // Oddiy "shifrlash" (base64) – faqat ko'rinmaslik uchun
+        function encode(str) { return btoa(encodeURIComponent(str)); }
+        function decode(str) { return decodeURIComponent(atob(str)); }
+
+        // Luhn tekshiruvi
+        function luhnCheck(cardNumber) {
+            let sum = 0, alternate = false;
+            for (let i = cardNumber.length-1; i >= 0; i--) {
+                let n = parseInt(cardNumber.charAt(i), 10);
+                if (alternate) { n *= 2; if (n > 9) n = (n % 10) + 1; }
+                sum += n;
+                alternate = !alternate;
+            }
+            return (sum % 10 === 0);
+        }
+        function validateCardNumber(cardNum) {
+            let cleaned = cardNum.replace(/\s/g, '');
+            if (!/^\d{13,19}$/.test(cleaned)) return false;
+            return luhnCheck(cleaned);
+        }
+        function maskCard(card) { let c = card.replace(/\s/g,''); if(c.length<8) return c; return c.slice(0,4)+" **** **** "+c.slice(-4); }
+
+        // Demo foydalanuvchilarni yaratish (parol va PIN kodlangan holda)
+        function generateDemoUsers() {
+            let users = {};
+            const defaultPin = encode("1111");
+            users.alisher = { username:"alisher", password:encode("1234"), fullname:"Alisher Valiyev", balance:1500000, transactions:[], cards:[{id:1001, cardNumberRaw:"8600123412341234", cardMask:maskCard("8600123412341234"), expiry:"12/28", isDefault:true}], contacts:[], pin:defaultPin, scheduledPayments:[] };
+            users.anvar = { username:"anvar", password:encode("1234"), fullname:"Anvar Karimov", balance:2300000, transactions:[], cards:[{id:2001, cardNumberRaw:"8600567856785678", cardMask:maskCard("8600567856785678"), expiry:"10/26", isDefault:true}], contacts:[], pin:defaultPin, scheduledPayments:[] };
+            users.dilnoza = { username:"dilnoza", password:encode("1234"), fullname:"Dilnoza Rasulova", balance:850000, transactions:[], cards:[{id:3001, cardNumberRaw:"8600901290129012", cardMask:maskCard("8600901290129012"), expiry:"08/29", isDefault:true}], contacts:[], pin:defaultPin, scheduledPayments:[] };
+            users.jasur = { username:"jasur", password:encode("1234"), fullname:"Jasur Akbarov", balance:3200000, transactions:[], cards:[{id:4001, cardNumberRaw:"8600345634563456", cardMask:maskCard("8600345634563456"), expiry:"05/27", isDefault:true}], contacts:[], pin:defaultPin, scheduledPayments:[] };
+            users.maryam = { username:"maryam", password:encode("1234"), fullname:"Maryam Toshmatova", balance:620000, transactions:[], cards:[{id:5001, cardNumberRaw:"8600789078907890", cardMask:maskCard("8600789078907890"), expiry:"11/30", isDefault:true}], contacts:[], pin:defaultPin, scheduledPayments:[] };
+            return users;
+        }
+
+        function getUsers() {
+            let stored = localStorage.getItem('paymeUltimateUsers');
+            if (!stored) { let users = generateDemoUsers(); saveUsers(users); return users; }
+            return JSON.parse(stored);
+        }
+        function saveUsers(users) { localStorage.setItem('paymeUltimateUsers', JSON.stringify(users)); }
+        function updateCurrent() { if(!currentUser) return; let users=getUsers(); users[currentUser.username]={...currentUser}; saveUsers(users); }
+
+        let currentUser = null;
+        let darkMode = localStorage.getItem('darkMode') === 'true';
+        let chart = null;
+        let currentPage = 1;
+        const itemsPerPage = 10;
+
+        function applyDarkMode() { 
+            if(darkMode) { document.body.classList.add('dark'); Swal.update({ customClass: { popup: 'dark' } }); }
+            else { document.body.classList.remove('dark'); Swal.update({ customClass: { popup: '' } }); }
+            localStorage.setItem('darkMode', darkMode);
+        }
+        function toggleDark() { darkMode = !darkMode; applyDarkMode(); }
+
+        // UI render
+        function refreshUI() {
+            if(!currentUser) return;
+            document.getElementById('balanceDisplay').innerText = currentUser.balance.toLocaleString();
+            document.getElementById('userNameSpan').innerText = currentUser.fullname;
+            renderCards(); renderContacts(); renderCardsDropdown();
+            renderTransactionsPaged(); renderScheduled();
+            updateStatsChart();
+        }
+        function renderCardsDropdown() {
+            let sel = document.getElementById('savedCardsSelect');
+            if(!sel) return;
+            sel.innerHTML = '';
+            currentUser.cards.forEach(c => {
+                let opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.cardMask} ${c.isDefault ? '(Asosiy)' : ''}`;
+                if(c.isDefault) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+        function renderCards() {
+            let container = document.getElementById('cardsList');
+            if(!container) return;
+            if(!currentUser.cards.length) { container.innerHTML='<div class="text-gray-400">Karta mavjud emas</div>'; return; }
+            container.innerHTML = '';
+            currentUser.cards.forEach(c => {
+                let div = document.createElement('div');
+                div.className = 'flex justify-between items-center border-b pb-2 mb-2';
+                div.innerHTML = `<div><div class="font-mono text-sm">${c.cardMask}</div><div class="text-xs text-gray-500">${c.expiry}</div></div><div>${c.isDefault ? '<span class="text-xs bg-purple-100 px-2 py-1 rounded-full">Asosiy</span>' : '<button class="set-default-card text-xs text-purple-600" data-id="'+c.id+'">Asosiy qilish</button>'}<button class="delete-card-btn text-red-500 ml-2" data-id="${c.id}"><i class="far fa-trash-alt"></i></button></div>`;
+                container.appendChild(div);
+            });
+            document.querySelectorAll('.set-default-card').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); let id = parseInt(btn.dataset.id); currentUser.cards.forEach(c=>c.isDefault=(c.id===id)); updateCurrent(); refreshUI(); Swal.fire("Asosiy karta yangilandi"); }; });
+            document.querySelectorAll('.delete-card-btn').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); if(currentUser.cards.length===1){ Swal.fire("Kamida bitta karta qolishi kerak","","error"); return; } let id = parseInt(btn.dataset.id); currentUser.cards = currentUser.cards.filter(c=>c.id!==id); if(!currentUser.cards.some(c=>c.isDefault)) currentUser.cards[0].isDefault=true; updateCurrent(); refreshUI(); }; });
+        }
+        function renderContacts() {
+            let container = document.getElementById('contactsList');
+            let cons = currentUser.contacts || [];
+            if(!cons.length) { container.innerHTML='<span class="text-gray-400">Kontakt yo‘q</span>'; return; }
+            container.innerHTML = '';
+            cons.forEach(contact => {
+                let span = document.createElement('span');
+                span.className = 'bg-gray-200 dark:bg-gray-700 rounded-full px-3 py-1 text-sm flex items-center gap-1 cursor-pointer hover:bg-purple-100';
+                span.innerHTML = `<i class="fas fa-user-circle"></i> ${contact.name} <i class="fas fa-times-circle text-gray-500 ml-1 remove-contact" data-name="${contact.name}"></i>`;
+                span.onclick = (e) => { if(e.target.classList.contains('remove-contact')){ currentUser.contacts = currentUser.contacts.filter(c=>c.name!==contact.name); updateCurrent(); renderContacts(); } else document.getElementById('receiverName').value=contact.name; };
+                container.appendChild(span);
+            });
+        }
+        // Tranzaksiyalar paginatsiya bilan
+        function renderTransactionsPaged() {
+            let search = document.getElementById('searchHistory')?.value.toLowerCase() || '';
+            let filtered = (currentUser.transactions || []).filter(t => t.receiver.toLowerCase().includes(search) || t.amount.toString().includes(search));
+            filtered.sort((a,b)=>new Date(b.date)-new Date(a.date));
+            let totalPages = Math.ceil(filtered.length / itemsPerPage);
+            if(currentPage > totalPages) currentPage = totalPages || 1;
+            let start = (currentPage-1)*itemsPerPage;
+            let paged = filtered.slice(start, start+itemsPerPage);
+            let container = document.getElementById('transactionsContainer');
+            if(!filtered.length) { container.innerHTML='<div class="text-center text-gray-400 py-4">Hech qanday tranzaksiya topilmadi</div>'; document.getElementById('paginationControls').innerHTML=''; return; }
+            container.innerHTML = '';
+            paged.forEach(t => {
+                let div = document.createElement('div');
+                div.className = 'bg-white dark:bg-gray-800 border rounded-xl p-3 shadow-sm flex justify-between items-center flex-wrap';
+                let typeBadge = t.type === 'receive' ? '<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">Kirim</span>' : '<span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">Chiqim</span>';
+                let amountClass = t.type === 'receive' ? 'text-green-600' : 'text-red-600';
+                let amountSign = t.type === 'receive' ? '+' : '-';
+                div.innerHTML = `<div><div class="font-medium">${t.receiver}</div><div class="text-xs text-gray-400">${new Date(t.date).toLocaleString()} · ${t.category}</div>${t.note ? `<div class="text-xs text-gray-500">📝 ${t.note}</div>` : ''}</div><div class="text-right"><div class="${amountClass} font-bold">${amountSign}${t.amount.toLocaleString()} so‘m</div><div class="text-[10px] text-gray-400">${t.cardMask || ''}</div>${typeBadge}</div>`;
+                container.appendChild(div);
+            });
+            // Pagination controls
+            let pagDiv = document.getElementById('paginationControls');
+            pagDiv.innerHTML = '';
+            for(let i=1; i<=totalPages; i++) {
+                let btn = document.createElement('button');
+                btn.innerText = i;
+                btn.className = `px-3 py-1 rounded-lg mx-1 ${i===currentPage ? 'bg-purple-600 text-white' : 'bg-gray-200 dark:bg-gray-700'}`;
+                btn.onclick = () => { currentPage = i; renderTransactionsPaged(); };
+                pagDiv.appendChild(btn);
+            }
+        }
+        // Statistika: kirim va chiqim alohida
+        function updateStatsChart() {
+            if(!currentUser) return;
+            let today = new Date(); today.setHours(0,0,0,0);
+            let last30 = new Date(); last30.setDate(today.getDate()-30);
+            let last30Tx = (currentUser.transactions || []).filter(t => new Date(t.date) >= last30);
+            let income = 0, expense = 0;
+            last30Tx.forEach(t => { if(t.type === 'receive') income += t.amount; else expense += t.amount; });
+            if(chart) chart.destroy();
+            let ctx = document.getElementById('incomeExpenseChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['Kirim', 'Chiqim'], datasets: [{ label: 'So‘m', data: [income, expense], backgroundColor: ['#10b981', '#ef4444'] }] }
+            });
+            let todaySpent = (currentUser.transactions || []).filter(t => t.type !== 'receive' && new Date(t.date) >= today).reduce((a,b)=>a+b.amount,0);
+            let todayReceived = (currentUser.transactions || []).filter(t => t.type === 'receive' && new Date(t.date) >= today).reduce((a,b)=>a+b.amount,0);
+            document.getElementById('totalSpentToday').innerText = todaySpent.toLocaleString();
+            document.getElementById('totalReceivedToday').innerText = todayReceived.toLocaleString();
+        }
+        function renderScheduled() {
+            let container = document.getElementById('scheduledList');
+            if(!container) return;
+            let list = currentUser.scheduledPayments || [];
+            if(!list.length) { container.innerHTML='<div class="text-gray-400">Hech qanday rejalashtirilgan to‘lov yo‘q</div>'; return; }
+            container.innerHTML = '';
+            list.forEach(s => {
+                let div = document.createElement('div');
+                div.className = 'bg-white dark:bg-gray-800 p-2 rounded-xl border flex justify-between items-center';
+                div.innerHTML = `<div><b>${s.receiver}</b> | ${s.amount.toLocaleString()} so‘m<br><span class="text-xs">${new Date(s.date).toLocaleString()}</span></div><button class="cancel-sched text-red-500" data-id="${s.id}"><i class="fas fa-times"></i></button>`;
+                container.appendChild(div);
+            });
+            document.querySelectorAll('.cancel-sched').forEach(btn => {
+                btn.onclick = () => { let id = parseInt(btn.dataset.id); currentUser.scheduledPayments = currentUser.scheduledPayments.filter(s=>s.id!==id); updateCurrent(); renderScheduled(); Swal.fire("Bekor qilindi"); };
+            });
+        }
+
+        // Komissiya 0.5%
+        const COMMISSION_RATE = 0.005;
+        function calculateCommission(amount) { return Math.ceil(amount * COMMISSION_RATE); }
+
+        // Kelajak to'lovlarni tekshirish (faqat sayt ochiq bo'lganda)
+        let scheduledInterval = null;
+        function startScheduledChecker() {
+            if(scheduledInterval) clearInterval(scheduledInterval);
+            scheduledInterval = setInterval(() => {
+                if(!currentUser) return;
+                let now = new Date();
+                let changed = false;
+                let remaining = [];
+                for(let s of (currentUser.scheduledPayments || [])) {
+                    if(new Date(s.date) <= now) {
+                        let commission = calculateCommission(s.amount);
+                        let total = s.amount + commission;
+                        if(currentUser.balance >= total) {
+                            currentUser.balance -= total;
+                            let tx = { id: Date.now(), date: new Date().toISOString(), receiver: s.receiver, amount: total, category: "Kelajak to‘lov", cardMask: "Avtomatik", type: "send", note: `Komissiya ${commission} so‘m` };
+                            currentUser.transactions.push(tx);
+                            // Qabul qiluvchiga to‘lov summasi (komissiyasiz) o‘tadi
+                            let users = getUsers();
+                            if(users[s.receiver]) {
+                                users[s.receiver].balance += s.amount;
+                                users[s.receiver].transactions = users[s.receiver].transactions || [];
+                                users[s.receiver].transactions.push({ id: Date.now()+1, date: new Date().toISOString(), receiver: currentUser.username, amount: s.amount, category: "Kelajak to‘lov", cardMask: "Qabul", type: "receive", note: "" });
+                                saveUsers(users);
+                            }
+                            changed = true;
+                        } else {
+                            remaining.push(s);
+                        }
+                    } else { remaining.push(s); }
+                }
+                if(changed) {
+                    currentUser.scheduledPayments = remaining;
+                    updateCurrent();
+                    refreshUI();
+                }
+            }, 60000);
+        }
+
+        // ========== ASOSIY HARAKATLAR ==========
+        async function directTransfer() {
+            let receiver = document.getElementById('receiverName').value.trim();
+            let amount = parseInt(document.getElementById('amountPay').value);
+            let category = document.getElementById('categorySelect').value;
+            let note = document.getElementById('transferNote').value.trim();
+            if(!receiver) { Swal.fire("Xatolik","Qabul qiluvchi username kiriting","error"); return; }
+            if(!amount || amount<=0) { Swal.fire("Xatolik","Summa noto‘g‘ri","error"); return; }
+            let commission = calculateCommission(amount);
+            let total = amount + commission;
+            if(total > currentUser.balance) { Swal.fire("Balans yetarli emas", `Komissiya ${commission.toLocaleString()} so‘m, jami ${total.toLocaleString()} so‘m kerak`, "error"); return; }
+            let {value: pin} = await Swal.fire({title:"PIN-kod", input:"password", inputPlaceholder:"PIN", showCancelButton:true, inputValidator: v => decode(v) !== currentUser.pin ? "PIN xato" : null});
+            if(!pin) return;
+            let users = getUsers();
+            if(!users[receiver]) { Swal.fire("Xatolik","Bunday foydalanuvchi mavjud emas","error"); return; }
+            // To'lov
+            currentUser.balance -= total;
+            users[receiver].balance += amount;
+            let txTime = new Date().toISOString();
+            let senderCard = currentUser.cards.find(c=>c.isDefault)?.cardMask.slice(-4) || "Karta";
+            let senderTx = { id: Date.now(), date: txTime, receiver: receiver, amount: total, category: category, cardMask: senderCard, type: "send", note: note ? `${note} (komissiya ${commission} so‘m)` : `Komissiya ${commission} so‘m` };
+            let receiverTx = { id: Date.now()+1, date: txTime, receiver: currentUser.username, amount: amount, category: category, cardMask: "Qabul", type: "receive", note: note };
+            currentUser.transactions.push(senderTx);
+            if(!users[receiver].transactions) users[receiver].transactions = [];
+            users[receiver].transactions.push(receiverTx);
+            users[currentUser.username] = currentUser;
+            saveUsers(users);
+            refreshUI();
+            document.getElementById('amountPay').value = '';
+            document.getElementById('transferNote').value = '';
+            Swal.fire("Muvaffaqiyatli!", `${amount.toLocaleString()} so‘m ${receiver} ga o‘tkazildi. Komissiya: ${commission.toLocaleString()} so‘m`, "success");
+        }
+
+        async function payKommunal(service, accountId, amountId) {
+            let account = document.getElementById(accountId).value.trim();
+            let amount = parseFloat(document.getElementById(amountId).value);
+            if(!account) { Swal.fire("Xatolik","Hisob raqamini kiriting","error"); return; }
+            if(!amount || amount<=0) { Swal.fire("Xatolik","Summa noto‘g‘ri","error"); return; }
+            let commission = calculateCommission(amount);
+            let total = amount + commission;
+            if(total > currentUser.balance) { Swal.fire("Balans yetarli emas", `Komissiya ${commission.toLocaleString()} so‘m, jami ${total.toLocaleString()} so‘m`, "error"); return; }
+            let {value: pin} = await Swal.fire({title:"PIN-kod", input:"password", inputPlaceholder:"PIN", showCancelButton:true, inputValidator: v => decode(v) !== currentUser.pin ? "PIN xato" : null});
+            if(!pin) return;
+            currentUser.balance -= total;
+            let tx = { id: Date.now(), date: new Date().toISOString(), receiver: `${service} (${account})`, amount: total, category: "Kommunal", cardMask: currentUser.cards.find(c=>c.isDefault)?.cardMask.slice(-4) || "Karta", type: "send", note: `Komissiya ${commission} so‘m` };
+            currentUser.transactions.push(tx);
+            updateCurrent();
+            refreshUI();
+            document.getElementById(accountId).value = '';
+            document.getElementById(amountId).value = '';
+            Swal.fire("To‘lov amalga oshirildi", `${service} uchun ${amount.toLocaleString()} so‘m to‘landi. Komissiya: ${commission.toLocaleString()} so‘m`, "success");
+        }
+
+        async function addNewCard() {
+            let {value: cardNum} = await Swal.fire({title:"Karta raqami", input:"text", inputPlaceholder:"8600 1234 5678 9012", showCancelButton:true});
+            if(!cardNum) return;
+            if(!validateCardNumber(cardNum)) { Swal.fire("Xatolik", "Karta raqami noto‘g‘ri (Luhn algoritmi bo‘yicha)", "error"); return; }
+            let {value: cvv} = await Swal.fire({title:"CVV kodi", input:"password", inputPlaceholder:"3-4 raqam", showCancelButton:true});
+            if(!cvv || !/^\d{3,4}$/.test(cvv)) { Swal.fire("Xatolik", "CVV 3 yoki 4 raqam bo‘lishi kerak", "error"); return; }
+            let {value: expiry} = await Swal.fire({title:"Muddati (MM/YY)", input:"text", inputPlaceholder:"12/28", showCancelButton:true});
+            if(!expiry || !/^\d{2}\/\d{2}$/.test(expiry)) { Swal.fire("Xato","Format MM/YY","error"); return; }
+            let cleaned = cardNum.replace(/\s/g,'');
+            currentUser.cards.push({ id: Date.now(), cardNumberRaw: cleaned, cardMask: maskCard(cleaned), expiry: expiry, isDefault: false });
+            updateCurrent(); refreshUI();
+            Swal.fire("Karta qo‘shildi", maskCard(cleaned), "success");
+        }
+
+        async function addFunds(){ let {value:sum}=await Swal.fire({title:"Hisobni to‘ldirish", input:"number", inputLabel:"Summa (so‘m)", showCancelButton:true}); if(sum && sum>0) { currentUser.balance+=parseInt(sum); updateCurrent(); refreshUI(); Swal.fire("To‘ldirildi", `${parseInt(sum).toLocaleString()} so‘m qo‘shildi`, "success"); } }
+        async function editProfile(){
+            let {value: newName} = await Swal.fire({title:"Yangi ism familiya", input:"text", inputValue: currentUser.fullname, showCancelButton:true});
+            if(newName) currentUser.fullname = newName;
+            let {value: newPass} = await Swal.fire({title:"Yangi parol (agar o‘zgartirmoqchi bo‘lsangiz)", input:"password", inputPlaceholder:"Yangi parol", showCancelButton:true});
+            if(newPass && newPass.length>=4) currentUser.password = encode(newPass);
+            let {value: newPin} = await Swal.fire({title:"Yangi PIN-kod (4 raqam)", input:"password", inputPlaceholder:"Masalan: 2222", showCancelButton:true});
+            if(newPin && /^\d{4}$/.test(newPin)) currentUser.pin = encode(newPin);
+            updateCurrent(); refreshUI();
+            Swal.fire("Profil yangilandi", "", "success");
+        }
+
+        async function exportCSV() {
+            let txs = currentUser.transactions || [];
+            if(!txs.length){ Swal.fire("Hech qanday tranzaksiya yo‘q","","info"); return; }
+            let csvRows=[["Sana","Kimga/Kimdan","Summa","Kategoriya","Karta","Izoh","Tur"]];
+            txs.forEach(t=>{ csvRows.push([new Date(t.date).toLocaleString(), t.receiver, t.amount, t.category, t.cardMask||'', t.note||'', t.type==='receive'?'Kirim':'Chiqim']); });
+            let csv=csvRows.map(row=>row.join(",")).join("\n");
+            let blob=new Blob([csv],{type:"text/csv"});
+            let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="transactions.csv"; a.click();
+        }
+        function clearHistory() { currentUser.transactions = []; updateCurrent(); refreshUI(); Swal.fire("Tarix tozalandi","","success"); }
+        async function schedulePayment() {
+            let rec = document.getElementById('schedReceiver').value.trim();
+            let amt = parseInt(document.getElementById('schedAmount').value);
+            let dt = document.getElementById('schedDateTime').value;
+            if(!rec || !amt || !dt) { Swal.fire("Barcha maydonlarni to‘ldiring","","error"); return; }
+            if(amt<=0) { Swal.fire("Summa musbat bo‘lishi kerak","","error"); return; }
+            let commission = calculateCommission(amt);
+            let total = amt + commission;
+            if(total > currentUser.balance) { Swal.fire("Balans yetarli emas", `Kelajak to‘lov uchun ${total.toLocaleString()} so‘m kerak (komissiya ${commission} so‘m)`, "error"); return; }
+            let sched = { id: Date.now(), receiver: rec, amount: amt, date: new Date(dt).toISOString() };
+            if(!currentUser.scheduledPayments) currentUser.scheduledPayments = [];
+            currentUser.scheduledPayments.push(sched);
+            updateCurrent(); renderScheduled();
+            Swal.fire("Rejalashtirildi", `${new Date(dt).toLocaleString()} da ${amt} so‘m ${rec} ga o‘tkaziladi. Komissiya ${commission} so‘m`, "success");
+            document.getElementById('schedReceiver').value=''; document.getElementById('schedAmount').value=''; document.getElementById('schedDateTime').value='';
+        }
+
+        // Admin panel (admin o'z balansini o'zgartira olmaydi)
+        function renderAdmin() {
+            let users = getUsers();
+            let totalUsers = Object.keys(users).length;
+            let totalBal=0, totalTx=0, totalSched=0;
+            Object.values(users).forEach(u=>{ totalBal+=u.balance; u.transactions?.forEach(t=>totalTx+=t.amount); totalSched+=(u.scheduledPayments?.length||0); });
+            document.getElementById('totalUsersCount').innerText = totalUsers;
+            document.getElementById('totalBalanceSum').innerText = totalBal.toLocaleString();
+            document.getElementById('totalTransactionsSum').innerText = totalTx.toLocaleString();
+            document.getElementById('totalScheduledCount').innerText = totalSched;
+            let tbody = document.getElementById('adminUsersTable');
+            tbody.innerHTML = '';
+            for(let [un,user] of Object.entries(users)) {
+                let row = tbody.insertRow();
+                row.insertCell(0).innerText = un;
+                row.insertCell(1).innerText = user.fullname;
+                let isAdmin = (un === 'admin');
+                row.insertCell(2).innerHTML = isAdmin ? `${user.balance.toLocaleString()} so‘m` : `${user.balance.toLocaleString()} so‘m <button class="edit-bal text-blue-500" data-username="${un}"><i class="fas fa-edit"></i></button>`;
+                row.insertCell(3).innerText = user.cards?.length||0;
+                row.insertCell(4).innerHTML = `<button class="delete-user text-red-500" data-username="${un}"><i class="fas fa-trash"></i></button>`;
+            }
+            document.querySelectorAll('.edit-bal').forEach(btn=>btn.onclick=async()=>{ let un=btn.dataset.username; if(un === 'admin') { Swal.fire("Admin balansini o‘zgartirish mumkin emas","","error"); return; } let {value:newBal}=await Swal.fire({title:`${un} balansini o‘zgartirish`, input:"number", inputValue:users[un].balance}); if(newBal!==undefined){ users[un].balance=parseInt(newBal); saveUsers(users); renderAdmin(); } });
+            document.querySelectorAll('.delete-user').forEach(btn=>btn.onclick=async()=>{ let un=btn.dataset.username; if(un==='admin'){ Swal.fire("Admin o‘chirilmaydi","","error"); return; } let conf=await Swal.fire({title:`${un} ni o‘chirish?`, icon:"warning", showCancelButton:true}); if(conf.isConfirmed){ delete users[un]; saveUsers(users); renderAdmin(); } });
+        }
+        async function adminAddUser() {
+            let {value: un} = await Swal.fire({title:"Yangi username", input:"text"});
+            if(!un) return;
+            let users = getUsers();
+            if(users[un]) { Swal.fire("Xatolik","Username band","error"); return; }
+            let {value: full} = await Swal.fire({title:"Ism familiya", input:"text"});
+            if(!full) return;
+            let {value: pwd} = await Swal.fire({title:"Parol", input:"password"});
+            if(!pwd) return;
+            let newUser = { username: un, password: encode(pwd), fullname: full, balance: 100000, transactions: [], cards: [], contacts: [], pin: encode("1111"), scheduledPayments: [] };
+            newUser.cards.push({ id: Date.now(), cardNumberRaw: "8600123412341234", cardMask: maskCard("8600123412341234"), expiry: "12/30", isDefault: true });
+            users[un] = newUser;
+            saveUsers(users);
+            renderAdmin();
+            Swal.fire("Foydalanuvchi qo‘shildi", "", "success");
+        }
+
+        // Auth
+        function showUserApp() { document.getElementById('authContainer').classList.add('hidden'); document.getElementById('appContainer').classList.remove('hidden'); document.getElementById('adminContainer').classList.add('hidden'); refreshUI(); startScheduledChecker(); }
+        function showAdminApp() { document.getElementById('authContainer').classList.add('hidden'); document.getElementById('appContainer').classList.add('hidden'); document.getElementById('adminContainer').classList.remove('hidden'); renderAdmin(); if(scheduledInterval) clearInterval(scheduledInterval); }
+        function showAuth() { if(scheduledInterval) clearInterval(scheduledInterval); currentUser=null; document.getElementById('authContainer').classList.remove('hidden'); document.getElementById('appContainer').classList.add('hidden'); document.getElementById('adminContainer').classList.add('hidden'); document.getElementById('loginForm').classList.remove('hidden'); document.getElementById('regForm').classList.add('hidden'); document.getElementById('adminLoginForm').classList.add('hidden'); }
+
+        // Event listeners
+        document.getElementById('doLoginBtn')?.addEventListener('click',()=>{ let un=document.getElementById('loginUsername').value, pw=document.getElementById('loginPassword').value; let users=getUsers(); if(users[un] && decode(users[un].password)===pw){ currentUser=users[un]; currentUser.username=un; if(!currentUser.pin) currentUser.pin=encode("1111"); if(!currentUser.scheduledPayments) currentUser.scheduledPayments=[]; updateCurrent(); showUserApp(); } else Swal.fire("Xatolik","Noto‘g‘ri ma'lumotlar","error"); });
+        document.getElementById('doRegBtn')?.addEventListener('click',()=>{ let full=document.getElementById('regFullname').value, un=document.getElementById('RegUsername').value, pw=document.getElementById('regPassword').value; if(!full||!un||!pw){ Swal.fire("To‘ldiring","","error"); return; } let users=getUsers(); if(users[un]){ Swal.fire("Band","Username mavjud","error"); return; } let newUser={ username:un, password:encode(pw), fullname:full, balance:500000, transactions:[], cards:[], contacts:[], pin:encode("1111"), scheduledPayments:[] }; newUser.cards.push({ id:Date.now(), cardNumberRaw:"8600123456789012", cardMask:maskCard("8600123456789012"), expiry:"12/30", isDefault:true }); users[un]=newUser; saveUsers(users); Swal.fire("Ro‘yxatdan o‘tildi","Endi tizimga kiring","success"); document.getElementById('regForm').classList.add('hidden'); document.getElementById('loginForm').classList.remove('hidden'); });
+        document.getElementById('showRegBtn')?.addEventListener('click',()=>{ document.getElementById('loginForm').classList.add('hidden'); document.getElementById('regForm').classList.remove('hidden'); });
+        document.getElementById('showLoginBtn')?.addEventListener('click',()=>{ document.getElementById('regForm').classList.add('hidden'); document.getElementById('loginForm').classList.remove('hidden'); });
+        document.getElementById('showAdminLoginBtn')?.addEventListener('click',()=>{ document.getElementById('loginForm').classList.add('hidden'); document.getElementById('adminLoginForm').classList.remove('hidden'); });
+        document.getElementById('backToUserLogin')?.addEventListener('click',()=>{ document.getElementById('adminLoginForm').classList.add('hidden'); document.getElementById('loginForm').classList.remove('hidden'); });
+        document.getElementById('doAdminLoginBtn')?.addEventListener('click',()=>{ let un=document.getElementById('adminUsername').value, pw=document.getElementById('adminPassword').value; if(un==='admin' && pw==='admin123') showAdminApp(); else Swal.fire("Xato","Admin kredensiallari noto‘g‘ri","error"); });
+        document.getElementById('logoutBtn')?.addEventListener('click',showAuth); document.getElementById('adminLogoutBtn')?.addEventListener('click',showAuth);
+        document.getElementById('directTransferBtn')?.addEventListener('click', directTransfer);
+        document.getElementById('addFundsBtn')?.addEventListener('click', addFunds);
+        document.getElementById('addNewCardBtn')?.addEventListener('click', addNewCard);
+        document.getElementById('showProfileBtn')?.addEventListener('click', editProfile);
+        document.getElementById('exportCsvBtn')?.addEventListener('click', exportCSV);
+        document.getElementById('clearHistoryAllBtn')?.addEventListener('click', clearHistory);
+        document.getElementById('addScheduledBtn')?.addEventListener('click', schedulePayment);
+        document.getElementById('saveContactBtn')?.addEventListener('click',()=>{ let name=document.getElementById('receiverName').value.trim(); if(name && !currentUser.contacts.some(c=>c.name===name)){ currentUser.contacts.push({name}); updateCurrent(); renderContacts(); Swal.fire("Kontakt saqlandi"); } });
+        document.getElementById('clearContactsBtn')?.addEventListener('click',()=>{ currentUser.contacts=[]; updateCurrent(); renderContacts(); });
+        document.getElementById('searchHistory')?.addEventListener('input',()=>{ currentPage=1; renderTransactionsPaged(); });
+        document.getElementById('darkModeToggle')?.addEventListener('click',toggleDark);
+        document.getElementById('adminDarkToggle')?.addEventListener('click',toggleDark);
+        document.getElementById('adminAddUserBtn')?.addEventListener('click', adminAddUser);
+        document.querySelectorAll('.payKommunalBtn').forEach(btn=>btn.addEventListener('click',(e)=>{ let s=btn.dataset.service; if(s==='Elektr') payKommunal('Elektr','elecAccount','elecAmount'); else if(s==='Suv') payKommunal('Suv','waterAccount','waterAmount'); else if(s==='Gaz') payKommunal('Gaz','gasAccount','gasAmount'); else if(s==='Chiqindilar') payKommunal('Chiqindilar','trashAccount','trashAmount'); else if(s==='Internet') payKommunal('Internet','internetAccount','internetAmount'); }));
+        document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{ let tab=btn.dataset.tab; document.querySelectorAll('.tab-content').forEach(t=>t.classList.add('hidden')); document.getElementById(`${tab}Tab`).classList.remove('hidden'); document.querySelectorAll('.tab-btn').forEach(b=>{ b.classList.remove('border-b-2','border-purple-600','text-purple-700','font-semibold'); b.classList.add('text-gray-500','font-medium'); }); btn.classList.add('border-b-2','border-purple-600','text-purple-700','font-semibold'); if(tab==='cards') renderCards(); if(tab==='history') { currentPage=1; renderTransactionsPaged(); } if(tab==='stats') updateStatsChart(); if(tab==='scheduled') renderScheduled(); }));
+        applyDarkMode(); showAuth();
+    </script>
+</body>
+</html>
